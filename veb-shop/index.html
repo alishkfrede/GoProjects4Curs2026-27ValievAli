@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Go Web Shop</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <h1>🛒 Go Shop</h1>
+    <div class="cart-badge">В корзине: <span id="cartCount">0</span></div>
+</header>
+
+<main>
+    <div id="catalog" class="grid"></div>
+    
+    <aside class="cart">
+        <h2>Корзина</h2>
+        <ul id="cartList"></ul>
+        <button id="clearCart" class="btn-clear">Очистить корзину</button>
+    </aside>
+</main>
+
+<script>
+    // Функция запроса данных
+    async function fetchData(url) {
+        const res = await fetch(url);
+        return res.json();
+    }
+
+    // Обновление интерфейса
+    async function updateUI() {
+        const catalog = await fetchData('/api/catalog');
+        const cart = await fetchData('/api/cart');
+
+        // 1. Рендер каталога
+        const catalogDiv = document.getElementById('catalog');
+        catalogDiv.innerHTML = '';
+
+        catalog.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            
+            let buttonHtml = '';
+            if (item.inCart) {
+                buttonHtml = `<button class="btn" disabled>В корзине</button>`;
+            } else if (item.pending) {
+                buttonHtml = `<button class="btn loading" disabled>Добавляется...</button>`;
+            } else {
+                buttonHtml = `<button class="btn" onclick="addToCart('${item.id}')">Купить</button>`;
+            }
+
+            card.innerHTML = `
+                <img src="${item.img}" alt="${item.name}">
+                <h3>${item.name}</h3>
+                <p class="price">${item.price}</p>
+                ${buttonHtml}
+            `;
+            catalogDiv.appendChild(card);
+        });
+
+        // 2. Рендер корзины
+        const cartList = document.getElementById('cartList');
+        const cartCount = document.getElementById('cartCount');
+        cartList.innerHTML = '';
+        
+        const items = Object.values(cart);
+        cartCount.innerText = items.length;
+
+        if (items.length === 0) {
+            cartList.innerHTML = '<li class="empty">Корзина пуста</li>';
+        } else {
+            items.forEach(item => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <span>${item.name}</span>
+                    <span>${item.price}</span>
+                `;
+                cartList.appendChild(li);
+            });
+        }
+    }
+
+    // Добавление в корзину (вызов API)
+    async function addToCart(id) {
+        await fetch(`/api/add?id=${id}`, { method: 'POST' });
+        // Обновляем UI сразу, чтобы показать состояние "Добавляется..."
+        updateUI();
+        
+        // Через 5.5 секунд (после того как горутина отработает) обновляем снова
+        setTimeout(updateUI, 5500);
+    }
+
+    // Очистка
+    document.getElementById('clearCart').onclick = async () => {
+        await fetch('/api/clear', { method: 'POST' });
+        updateUI();
+    };
+
+    // Первичная загрузка
+    updateUI();
+    // Фоновое обновление каждые 2 секунды (чтобы видеть изменения, если добавление отменилось)
+    setInterval(updateUI, 2000);
+</script>
+</body>
+</html>
