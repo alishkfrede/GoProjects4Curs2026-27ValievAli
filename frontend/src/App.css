@@ -1,0 +1,24 @@
+body {
+  background-color: #1e1e1e;
+  color: #dcddde;
+  font-family: 'Inter', sans-serif;
+}
+
+.obsidian-editor {
+  padding: 20px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.ProseMirror {
+  outline: none;
+  min-height: 300px;
+}
+
+/* Граф */
+.graph-container {
+  width: 100%;
+  height: 400px;
+  background: #252526;
+  border-radius: 8px;
+}
